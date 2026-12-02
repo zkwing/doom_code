@@ -2,8 +2,8 @@
 
 > 本文档为 `doom-code` Skill 设计的总控文案。后续每次确认阶段细节或框架机制，都会同步更新到对应子文档及本总览的进度表中。
 >
-> - **当前 Skill 版本**：`v0.0.1`（设计已全部定稿，待生成正式插件产物）
-> - **当前文档版本**：`doc-v0.0.18`（仅记录设计文档修订）
+> - **当前 Skill 版本**：`v0.0.1`（全部设计文档已定稿，暂未生成插件源码）
+> - **当前文档版本**：`doc-v0.0.22`（仅记录设计文档修订）
 
 ---
 
@@ -34,7 +34,8 @@
 | [02-phase2-plan.md](./02-phase2-plan.md) | Phase 2：拆解改动方案（最小改动 + 风格对齐） | 已定稿 |
 | [03-phase3-coding.md](./03-phase3-coding.md) | Phase 3：分步编码 | 已定稿 |
 | [04-phase4-verify.md](./04-phase4-verify.md) | Phase 4：运行测试与自查 | 已定稿 |
-| [05-framework-design.md](./05-framework-design.md) | 框架级设计（触发路由、铁律/红旗、目录形态、渐进披露） | 已定稿 |
+| [05-framework-design.md](./05-framework-design.md) | 框架级设计（跨 Harness 适配、触发路由、铁律/红旗、目录形态） | 已定稿 |
+| [06-state-machine.md](./06-state-machine.md) | 分层状态机设计（父/子状态、跃迁守卫、跨 Harness 状态横幅） | 已定稿 |
 
 ## 四、全局核心铁律（已定稿，对应 `v0.0.1`）
 
@@ -47,6 +48,10 @@
 
 > 说明：以下版本号仅代表**设计文档的修订版本**，不代表 Skill 正式版本的更新；当前 Skill 版本保持 `v0.0.1`。
 
+- **doc-v0.0.22**：确认分层状态机全部规则（4 父状态 + 18 子状态 + BLOCKED 刹车态、双风格状态横幅可选、纯上下文维护 + 宿主 UI 可选增强、`v0.0.1` 不允许手动跳改状态），`06-state-machine.md` 正式定稿。
+- **doc-v0.0.21**：确认多端打包策略 A（零构建统一纯净目录 `plugins/doom-code/` + 多端薄适配清单），`05-framework-design.md` 重新定稿；新建独立文档 `06-state-machine.md` 沉淀分层状态机草案。
+- **doc-v0.0.20**：确认首批跨 Harness 支持目标为 `Antigravity + Claude Code + Cursor + Codex`，明确核心 `SKILL.md` 唯一真相源与宿主无关原则。
+- **doc-v0.0.19**：确认采用「方案 I：独立子目录隔离」（后续在 `plugins/doom-code/` 生成纯净插件目录，与 `doc/` 彻底分离）。
 - **doc-v0.0.18**：确认双保险触发路由与定制版红旗/借口拦截表，框架级设计正式定稿；`doc/` 全部设计文档定稿完成。
 - **doc-v0.0.17**：确认 `skills/` 内部采用方案 1（单主 `SKILL.md` + `references/` 渐进披露）。
 - **doc-v0.0.16**：确认采用「标准 Antigravity Plugin 仓库形态」（仓库根即插件包，支持本机全局挂载与开源/团队分发）。

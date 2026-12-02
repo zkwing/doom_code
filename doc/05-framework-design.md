@@ -1,6 +1,6 @@
 # 框架级设计（Skill 结构、触发机制与纪律约束）
 
-> **文档状态**：已定稿
+> **文档状态**：已定稿（跨 Harness 策略 A 已确认；分层状态机规范见独立文档 [06-state-machine.md](./06-state-machine.md)）
 > 本文档用于沉淀四个业务阶段之外的**框架层设计**，决定最终如何把 `doc/` 中的四阶段定稿内容打包落地为可稳定触发、不占冗余上下文、防偷懒的正式 Skill（`v0.0.1`）。
 
 ---
@@ -10,20 +10,47 @@
 ### 1. Skill 命名（已确认）
 - **`doom-code`**（与仓库名 `doom_code` 对齐）
 
-### 2. 分发与作用域形态（已确认：标准 Plugin 仓库形态）
-- **对外分发形态**：当前 Git 仓库根目录直接按标准 Antigravity **Plugin（插件包）** 组织，包含 `plugin.json`（`name: "doom-code"`、`version: "0.0.1"`）、`README.md`、`skills/`、以及按需配套的 `rules/AGENTS.md`。
-- **本机使用方式**：将本仓库软链或安装到本机全局 `~/.gemini/config/plugins/doom-code`，实现全本机项目自动生效、改仓库即同步、并在插件面板中一键启停。
-- **他人使用方式**：其他用户可直接从 GitHub 仓库安装到其全局 `~/.gemini/config/plugins/doom-code`（个人全局）或业务仓库的 `.agents/plugins/doom-code`（团队项目级）；Skill 与配套路由规则随插件一起启用/关闭，零配置残留。
+### 2. 跨 Harness 目标矩阵与分发形态
+
+#### （1）首批支持的目标 Harness（已确认）
+- **Antigravity**
+- **Claude Code**
+- **Cursor**
+- **Codex**
+
+> **跨 Harness 核心原则**：永远保持 **1 份 Harness 无关的核心 `skills/doom-code/` 唯一真相源**（纯开放标准 `SKILL.md` + `references/`，不写死任何单一平台专属工具名或专属语法）；`doc/` 内部设计文档与对外发布目录彻底隔离。
+
+#### （2）多端打包与分发形态（已确认：策略 A / 零构建统一纯净目录 + 薄适配清单）
+在 `plugins/doom-code/` 下维护**唯一一份** 100% Harness 无关的核心 `skills/doom-code/` 与通用路由规则，外层并存极轻量的多端清单文件，改一次核心四端同时生效，零构建脚本且与内部 `doc/` 彻底隔离：
+
+| 目标 Harness | 入口清单 / 挂载方式 | 触发路由方式 |
+| :--- | :--- | :--- |
+| **Antigravity** | `plugin.json` + `skills/doom-code/` | 插件内 `rules/AGENTS.md` 自动随插件启停 |
+| **Claude Code** | `.claude-plugin/plugin.json` + `skills/doom-code/` | `AGENTS.md` / `CLAUDE.md` 引用或可选 `SessionStart` 引导 |
+| **Cursor** | 挂载 `skills/doom-code/` 到 `.agents/skills/` 或 `.cursor/skills/` | 复用 `rules/AGENTS.md`（或按需映射 `.cursor/rules/`） |
+| **Codex** | 挂载 `skills/doom-code/` 到 `.agents/skills/` 或全局 skills 目录 | 直接复用 `rules/AGENTS.md` |
 
 ```text
-doom_code/                          # 仓库根 = 标准 Antigravity Plugin
-├── plugin.json                     # 插件元数据（name: "doom-code", version: "0.0.1", ...）
-├── README.md                       # 对外安装与使用文档（Agent 不读取）
-├── doc/                            # 内部设计文档（doc-v0.0.x）
-├── rules/                          # 可选：随插件启停的精简路由规则
-│   └── AGENTS.md
-└── skills/                         # Skill 源码目录（内部形态见下方第 3 节）
-    └── ...
+doom_code/                              # Git 仓库根目录
+├── README.md                           # 仓库总说明
+├── doc/                                # 内部设计文档（doc-v0.0.x，不进入插件分发目录）
+└── plugins/
+    └── doom-code/                      # ← 纯净的多端插件包（不含 doc/）
+        ├── plugin.json                 # Antigravity 清单（version: "0.0.1"）
+        ├── .claude-plugin/
+        │   └── plugin.json             # Claude Code 清单
+        ├── README.md                   # 四端安装与使用说明
+        ├── rules/
+        │   └── AGENTS.md               # 通用精简路由规则
+        └── skills/
+            └── doom-code/              # 100% Harness 无关的核心 Skill
+                ├── SKILL.md
+                └── references/
+                    ├── state-machine.md
+                    ├── phase1-requirements.md
+                    ├── phase2-plan.md
+                    ├── phase3-coding.md
+                    └── phase4-verify.md
 ```
 
 ### 3. `skills/` 内部组织形态（已确认：方案 1 / 单主 Skill + `references/` 渐进披露）
@@ -96,9 +123,12 @@ skills/doom-code/
 
 ---
 
-## 五、确认清单（已全部完成）
+## 五、确认清单
 
 - [x] **Skill 命名**：确认采用 `doom-code`
-- [x] **分发与作用域形态**：确认采用「标准 Antigravity Plugin 仓库形态」（仓库根即插件包，含 `plugin.json`、`README.md`、`skills/` 及 `rules/AGENTS.md`，本机挂载到 `~/.gemini/config/plugins/doom-code`）
+- [x] **隔离原则**：确认内部 `doc/` 与对外插件发布目录彻底分离
+- [x] **首批支持 Harness**：确认首批支持 **Antigravity + Claude Code + Cursor + Codex**（坚持核心 `SKILL.md` 唯一真相源、不绑定单一宿主专属工具）
+- [x] **多端打包策略**：确认采用「策略 A：零构建统一纯净目录 `plugins/doom-code/` + 多端薄适配清单」
 - [x] **`skills/` 内部组织形态**：确认采用「方案 1：单主 `SKILL.md` + `references/` 按阶段渐进加载」
-- [x] **触发路由与纪律机制**：确认采纳双保险触发路由（`description` + 插件内置 `rules/AGENTS.md`）与定制版 5 条红旗词 + 6 条借口拦截表
+- [x] **触发路由与纪律机制**：确认采纳双保险触发路由 + 定制版 5 条红旗词 + 6 条借口拦截表
+- [ ] **分层状态机规范**：独立拆分至 [06-state-machine.md](./06-state-machine.md) 进行细化与确认
