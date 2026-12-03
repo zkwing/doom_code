@@ -1,0 +1,13 @@
+{
+  "name": "doom-code",
+  "displayName": "Doom Code",
+  "version": "0.0.1",
+  "description": "Cross-harness four-phase structured coding workflow powered by a hierarchical state machine: object-and-action requirement decomposition with impact review, minimal-change planning aligned with local codebase style, disciplined step-by-step coding, and evidence-based verification.",
+  "author": "zkwing",
+  "repository": "https://github.com/zkwing/doom_code",
+  "suggestedPrompts": [
+    "帮我拆解这个新功能需求，先分析目标对象、动作和全局影响",
+    "按最小改动和当前工程风格，先给出这个 Bug 修复的分步改动方案",
+    "我想重构这个模块，请先排查本地工程已有设计再给我候选方案"
+  ]
+}
