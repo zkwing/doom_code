@@ -1,134 +1,122 @@
-# 框架级设计（Skill 结构、触发机制与纪律约束）
+# 框架级设计（插件结构、跨端适配与纪律约束）
 
-> **文档状态**：已定稿（跨 Harness 策略 A 已确认；分层状态机规范见独立文档 [06-state-machine.md](./06-state-machine.md)）
-> 本文档用于沉淀四个业务阶段之外的**框架层设计**，决定最终如何把 `doc/` 中的四阶段定稿内容打包落地为可稳定触发、不占冗余上下文、防偷懒的正式 Skill（`v0.0.1`）。
+> **文档状态**：已定稿（分层状态机规范见独立文档 [06-state-machine.md](./06-state-machine.md)）
+>
+> 本文档沉淀四个业务阶段之外的**框架层设计**，明确 `doom-code` 如何组织目录、适配多款 AI 编程宿主（Harness）、保障稳定触发，并建立防跳步的纪律防线。
 
 ---
 
-## 一、Skill 命名、作用域与目录形态（待确认）
+## 一、命名、跨端适配与目录结构
 
-### 1. Skill 命名（已确认）
-- **`doom-code`**（与仓库名 `doom_code` 对齐）
+### 1. 插件与 Skill 命名
+- 统一命名为 **`doom-code`**（与仓库名 `doom_code` 保持一致）。
 
-### 2. 跨 Harness 目标矩阵与分发形态
+### 2. 跨 Harness 目标与多端策略（策略 A：零构建统一包）
+- **首批支持宿主**：**Antigravity**、**Claude Code**、**Cursor**、**Codex**。
+- **两条核心原则**：
+  1. **核心唯一、宿主无关**：在 `plugins/doom-code/` 下只维护一份开放标准 `skills/doom-code/` 与通用路由规则，不写死任何单一宿主的专属工具名或语法，一处修改四端生效。
+  2. **文档与产物隔离**：内部设计文档留在 `doc/`，不进入对外分发的插件目录。
 
-#### （1）首批支持的目标 Harness（已确认）
-- **Antigravity**
-- **Claude Code**
-- **Cursor**
-- **Codex**
-
-> **跨 Harness 核心原则**：永远保持 **1 份 Harness 无关的核心 `skills/doom-code/` 唯一真相源**（纯开放标准 `SKILL.md` + `references/`，不写死任何单一平台专属工具名或专属语法）；`doc/` 内部设计文档与对外发布目录彻底隔离。
-
-#### （2）多端打包与分发形态（已确认：策略 A / 零构建统一纯净目录 + 薄适配清单）
-在 `plugins/doom-code/` 下维护**唯一一份** 100% Harness 无关的核心 `skills/doom-code/` 与通用路由规则，外层并存极轻量的多端清单文件，改一次核心四端同时生效，零构建脚本且与内部 `doc/` 彻底隔离：
-
-| 目标 Harness | 入口清单 / 挂载方式 | 触发路由方式 |
+| 目标 Harness | 插件 / Skill 挂载方式 | 触发路由方式 |
 | :--- | :--- | :--- |
-| **Antigravity** | `plugin.json` + `skills/doom-code/` | 插件内 `rules/AGENTS.md` 自动随插件启停 |
-| **Claude Code** | `.claude-plugin/plugin.json` + `skills/doom-code/` | `AGENTS.md` / `CLAUDE.md` 引用或可选 `SessionStart` 引导 |
-| **Cursor** | 挂载 `skills/doom-code/` 到 `.agents/skills/` 或 `.cursor/skills/` | 复用 `rules/AGENTS.md`（或按需映射 `.cursor/rules/`） |
+| **Antigravity** | `plugin.json` + `skills/doom-code/`（Windows 推荐实体复制安装） | 插件内 `rules/AGENTS.md` 随插件一键启停 |
+| **Claude Code** | `.claude-plugin/plugin.json` + `skills/doom-code/` | 引入 `rules/AGENTS.md` 到 `CLAUDE.md`（或配启动引导） |
+| **Cursor** | 挂载 `skills/doom-code/` 到 `.agents/skills/` 或 `.cursor/skills/` | 复用 `rules/AGENTS.md`（或映射为 `.cursor/rules/`） |
 | **Codex** | 挂载 `skills/doom-code/` 到 `.agents/skills/` 或全局 skills 目录 | 直接复用 `rules/AGENTS.md` |
 
+### 3. 仓库布局与渐进加载形态（方案 1：单主 Skill + `references/`）
+- **主入口极简**：`skills/doom-code/SKILL.md` 控制在 ~60–100 行，只放触发描述、四条全局铁律、状态横幅、红旗预警、借口拦截表与四阶段索引；
+- **细则按需读取**：状态机规范与四阶段执行手册拆入 `references/`，走到对应阶段再按需加载，既保证跨阶段顺畅跳转，又避免一次性占用过多上下文；
+- **后续拆分预留**：若某项专项能力（如深度排错或独立 PR 审查）日后足够复杂，再拆分为协同子 Skill。
+
 ```text
-doom_code/                              # Git 仓库根目录
-├── README.md                           # 仓库总说明
-├── doc/                                # 内部设计文档（doc-v0.0.x，不进入插件分发目录）
+doom_code/                                  # Git 仓库根目录
+├── README.md                               # 仓库总说明
+├── doc/                                    # 内部设计文档（doc-v0.0.x，不随插件分发）
 └── plugins/
-    └── doom-code/                      # ← 纯净的多端插件包（不含 doc/）
-        ├── plugin.json                 # Antigravity 清单（version: "0.0.1"）
+    └── doom-code/                          # 纯净的多端插件包（不含 doc/）
+        ├── plugin.json                     # Antigravity 插件清单（version: "0.0.1"）
         ├── .claude-plugin/
-        │   └── plugin.json             # Claude Code 清单
-        ├── README.md                   # 四端安装与使用说明
+        │   └── plugin.json                 # Claude Code 插件清单
+        ├── README.md                       # 四端安装与使用说明
         ├── rules/
-        │   └── AGENTS.md               # 通用精简路由规则
+        │   └── AGENTS.md                   # 通用精简路由规则
         └── skills/
-            └── doom-code/              # 100% Harness 无关的核心 Skill
-                ├── SKILL.md
+            └── doom-code/                  # 宿主无关的核心 Skill
+                ├── SKILL.md                # 主入口（总控流程 + 铁律 + 红旗/借口拦截）
                 └── references/
-                    ├── state-machine.md
-                    ├── phase1-requirements.md
-                    ├── phase2-plan.md
-                    ├── phase3-coding.md
-                    └── phase4-verify.md
-```
-
-### 3. `skills/` 内部组织形态（已确认：方案 1 / 单主 Skill + `references/` 渐进披露）
-
-- 主文件 `skills/doom-code/SKILL.md` 保持精简（~120~180 行，放 Frontmatter、全局铁律、红旗/借口拦截表、四阶段总控与门禁）；
-- 四个阶段的详细规则与输出卡片模板拆到 `references/`，走到对应阶段按需读取，兼顾跨阶段顺畅跳转与低上下文占用；
-- 未来若某个专项能力（如独立 Code Review / 深度 Debug）足够重，再按需拆出协同子 Skill。
-
-```text
-skills/doom-code/
-├── SKILL.md                       # 主入口（总控流程 + 核心铁律 + 借口拦截）
-└── references/
-    ├── phase1-requirements.md     # 对象分层、A/B 动作规则、输出卡片
-    ├── phase2-plan.md             # 6 级决策阶梯、Floor、7 项风格维度、输出卡片
-    ├── phase3-coding.md           # 微循环、分级停顿、轻量 TDD、回退规则
-    └── phase4-verify.md           # 实证验证、无测兜底、双轴自查、汇报卡片
+                    ├── state-machine.md    # 分层状态机、跃迁守卫与进度展示规范
+                    ├── phase1-requirements.md  # 对象分层、A/B 动作规则与输出卡片
+                    ├── phase2-plan.md          # 决策阶梯、边界审核、7 项风格与分步卡片
+                    ├── phase3-coding.md        # 单步微循环、分级停顿、轻量 TDD 与回退
+                    └── phase4-verify.md        # 实证验证、无测兜底、交付自查与汇报卡片
 ```
 
 ---
 
-## 二、触发与路由机制（已确认：双保险）
+## 二、触发与路由机制（双保险）
 
-解决“写了 Skill 但 AI 忘记触发”的问题，采用双保险机制：
+为避免“装了 Skill 却经常忘触发”，采用 **Skill 自述 + 精简路由规则** 双保险：
 
-1. **保险 1：精准 `description`（Skill 自身）**：在 `skills/doom-code/SKILL.md` 的 YAML frontmatter 中明确写出适用场景（新增/修改/优化/修复/重构/框架调整代码时必须先加载本 Skill）。
-2. **保险 2：插件内置 `rules/AGENTS.md`（常驻路由规则）**：随 Plugin 自动启停的 5~8 行精简路由规则，强制要求 Agent 接到任何代码改动任务时先加载 `doom-code` 并从 Phase 1 起步：
-   > 接到任何代码新增、修改、优化、修复、重构或框架调整任务时，**必须先读取并严格遵守 `doom-code` 的四阶段流程**，禁止跳过 Phase 1 门禁直接改代码。
-3. **Rule 与 Skill 职责边界**：
-   - 业务项目自身的 `AGENTS.md` / `GEMINI.md`：放**项目静态约束**（技术栈、构建/测试命令、禁止 API）；
-   - 本插件的 `rules/AGENTS.md`：仅放**极简路由触发规则**（禁用插件即自动撤回，零残留）；
-   - `skills/doom-code/`：放**动态四阶段开发流程与门禁纪律**。
+1. **Skill 自身 `description`**：在 `SKILL.md` 的 YAML frontmatter 中写清触发边界——凡涉及代码新增、修改、优化、修复、重构或框架调整，动笔前必须先加载本 Skill。
+2. **配套常驻路由 `rules/AGENTS.md`**：5~8 行极简规则，随插件同步启停：
+   > 接到任何代码改动任务时，必须先加载并严格遵守 `doom-code` 的四阶段状态机流程，严禁跳过 Phase 1 门禁直接改代码；纯问答或只读探索保持在 `IDLE`，不进入流程。
+3. **职责边界清晰**：
+   - **业务项目自身的 `AGENTS.md` / `GEMINI.md`**：管项目静态约束（技术栈、构建/测试命令、禁止 API）；
+   - **本插件的 `rules/AGENTS.md`**：只做极简路由引导，禁用插件即自动撤回、零残留；
+   - **`skills/doom-code/`**：承载动态的四阶段开发流程与门禁纪律。
 
 ---
 
-## 三、纪律约束机制（已确认：铁律 + 红旗 + 借口拦截表）
+## 三、纪律约束机制（防跳步与反偷懒）
 
-借鉴 Superpowers，针对已定稿的 Phase 1–4 规则，在 `SKILL.md` 顶部嵌入三层防偷懒防线：
+借鉴 Superpowers 的防偷懒实践，在 `SKILL.md` 顶部内置三层防线：
 
-### 1. 红旗预警（Red Flags）
-当模型脑中出现以下念头或输出出现以下信号词时，**强制刹车回到流程**：
-- “改动只有一行 / 很简单，跳过影响确认直接改了吧”
-- “业界标准做法就是 XXX”（未先查本地工程借鉴）
-- “顺便把旁边这段旧代码也重构/格式化一下”
+### 1. 红旗预警（触发即刹车）
+当出现以下偷懒倾向或措辞时，必须立即刹车并回到对应阶段：
+- “只改一行 / 很简单，跳过全局影响确认直接改吧”
+- “业界标准做法就是 XXX”（未先排查本地工程已有设计）
+- “顺便把旁边这段旧代码也重构或格式化一下”
 - “这里抽个通用基类以后扩展方便”（未满 3 次重复提前抽象）
-- “应该没问题 / probably works / 刚看过逻辑肯定对”（未跑命令宣称完成）
+- “应该没问题 / 刚看过逻辑肯定对”（未跑命令就宣称完成）
 
-### 2. 专属借口拦截表（Rationalization Table）
+### 2. 专属借口拦截表
 
-| AI 常见偷懒借口 | 对应阶段 | 现实反驳（强制纠偏） |
+| 常见偷懒借口 | 对应阶段 | 强制纠偏 |
 | :--- | :---: | :--- |
-| “只是改一行小 Bug，不用停下来确认全局影响” | Phase 1 | A 类改动**无豁免**，必须完成全局影响审核并等待用户确认 |
-| “网上这个架构方案很成熟，直接采用吧” | Phase 1 | B 类动作必须**先查本地工程借鉴**，再参考网上，且必须附**框架差异提醒**与 ≤5 个备选方案 |
-| “我按常规最佳实践写，不用看周边文件风格” | Phase 2 | 必须点名列出本地参照样本文件并对齐 7 项工程风格 |
-| “顺手抽一层通用封装更优雅” | Phase 2 | 违背 6 级决策阶梯，未重复 3 次禁止提前抽象，多余想法写入 Omissions |
-| “方案里漏了个文件，我顺手一起改了吧” | Phase 3 | 清单之外不动一字；需扩范围必须立即停下退回 Phase 2 / Phase 1 |
-| “Linter 通过了 / 改得很小，应该没问题” | Phase 4 | 无最后一次改码后的新鲜运行证据，禁止宣称完成；必须亲自查 `git diff` |
+| “只是改一行小 Bug，不用停下来确认全局影响” | Phase 1 | A 类改动**无豁免**，必须审核全局影响并等用户确认 |
+| “网上这个架构方案很成熟，直接采用吧” | Phase 1 | B 类动作必须**先查本地借鉴**，再参考网上，且附**框架差异提醒**与 ≤5 个候选方案 |
+| “按常规最佳实践写就行，不用看周边风格” | Phase 2 | 必须点名本地参照样本并对齐 7 项工程风格 |
+| “顺手抽一层通用封装更优雅” | Phase 2 | 违背决策阶梯，未重复 3 次禁止提前抽象，多余想法写入「刻意不动」 |
+| “方案漏了个文件，我顺手一起改了吧” | Phase 3 | 清单之外不动一字；需扩大范围必须立即停下退回 Phase 2 / Phase 1 |
+| “Linter 过了 / 改得很小，应该没问题” | Phase 4 | 无最后一次改码后的新鲜运行证据禁止宣称完成，交付前必查 `git diff` |
 
 ---
 
 ## 四、版本管理与后续扩展预留
 
-- **版本分离（已确立）**：
-  - `doc/` 设计文档使用 `doc-v0.0.x` 记录修订；
-  - 正式 Skill / Plugin 产物（`plugin.json`）从 `v0.0.1` 起步，仅在正式发布/迭代插件产物时递增。
-- **未来版本扩展点**（`v0.0.1` 暂不纳入）：
-  - 大型 B 类重构引入 Subagent 隔离执行与交叉审查；
-  - 沉淀项目级自动化验证脚本（`scripts/`）；
-  - 视复杂度将 `Bug 根因深度排查` 或 `独立 PR Code Review` 拆为协同子 Skill；
-  - 按需补充跨平台适配清单（如 Claude Code / Cursor）。
+- **双轨版本号**：
+  - `doc/` 设计文档以 `doc-v0.0.x` 记录每次修订；
+  - 正式插件版本（`plugin.json`）保持 `v0.0.1`，仅在正式发布插件迭代时递增。
+- **后续版本待办（`v0.1.0+`，`v0.0.1` 暂不纳入）**：
+  - [ ] **跨 Harness 可视化状态机进度小插件（重点）**：
+    - 目标效果：参考 `ponytail v5.3` Band 形态，提供常驻状态条（当前父/子状态、Step 与 retry 计数）及只读快捷按钮（`Details` 详情 / `Board` 本地看板），不开放手动跳改状态；
+    - 统一状态源：会话状态落盘至 `~/.doom-code/sessions/<id>.json`；
+    - 驱动路线待定：优先评估「微型状态机 MCP Server（兼做跃迁硬校验 + 自带 MCP App UI）」对比「各宿主 Hooks 解析文本横幅」；
+    - 四端 UI 适配：Claude Code（输入框上方 Band，后续可对标本地 `ponytail` 接入协议 + CLI `statusLine`）、Antigravity（MCP App 右侧常驻 `aux_pane`）、Cursor（MCP App 内联卡片）、Codex（CLI `statusLine`），辅以通用本地 Web Board。
+  - [ ] **大型 B 类重构子代理协作**：引入 Subagent 隔离执行与交叉审查；
+  - [ ] **自动化验证脚本**：按需沉淀项目级校验脚本（`scripts/`）；
+  - [ ] **协同子 Skill 拆分**：视复杂度拆出深度 Bug 排错或独立 PR 审查子 Skill；
+  - [ ] **扩展更多宿主**：按需增加 Gemini CLI、OpenCode 等 Harness 适配。
 
 ---
 
-## 五、确认清单
+## 五、确认清单（已全部完成）
 
-- [x] **Skill 命名**：确认采用 `doom-code`
-- [x] **隔离原则**：确认内部 `doc/` 与对外插件发布目录彻底分离
-- [x] **首批支持 Harness**：确认首批支持 **Antigravity + Claude Code + Cursor + Codex**（坚持核心 `SKILL.md` 唯一真相源、不绑定单一宿主专属工具）
-- [x] **多端打包策略**：确认采用「策略 A：零构建统一纯净目录 `plugins/doom-code/` + 多端薄适配清单」
-- [x] **`skills/` 内部组织形态**：确认采用「方案 1：单主 `SKILL.md` + `references/` 按阶段渐进加载」
-- [x] **触发路由与纪律机制**：确认采纳双保险触发路由 + 定制版 5 条红旗词 + 6 条借口拦截表
-- [ ] **分层状态机规范**：独立拆分至 [06-state-machine.md](./06-state-machine.md) 进行细化与确认
+- [x] **插件命名**：`doom-code`
+- [x] **产物隔离**：内部 `doc/` 与对外插件目录 `plugins/doom-code/` 彻底分离
+- [x] **首批支持宿主**：Antigravity + Claude Code + Cursor + Codex（核心唯一、宿主无关）
+- [x] **多端打包策略**：策略 A（零构建统一纯净目录 + 多端薄适配清单）
+- [x] **Skill 内部结构**：方案 1（精简主 `SKILL.md` + `references/` 按阶段渐进加载）
+- [x] **触发与纪律防线**：双保险触发路由 + 5 条红旗预警 + 6 条借口拦截表
+- [x] **分层状态机规范**：已在独立文档 [06-state-machine.md](./06-state-machine.md) 全部定稿
