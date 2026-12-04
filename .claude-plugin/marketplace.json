@@ -1,0 +1,15 @@
+{
+  "name": "doom-code",
+  "owner": {
+    "name": "zkwing"
+  },
+  "plugins": [
+    {
+      "name": "doom-code",
+      "version": "0.0.1",
+      "description": "Cross-harness four-phase structured coding workflow powered by a hierarchical state machine: object-and-action requirement decomposition, minimal-change planning aligned with local codebase style, disciplined step-by-step coding, and evidence-based verification.",
+      "source": "./plugins/doom-code",
+      "repository": "https://github.com/zkwing/doom_code"
+    }
+  ]
+}

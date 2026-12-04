@@ -9,13 +9,37 @@
 
 ---
 
-## 多 Harness 安装指南
+## 多 Harness 安装与更新指南
 
-> 本目录（`plugins/doom-code/`）为纯净插件包，不含内部设计文档，可直接挂载或复制使用。
+> 本目录（`plugins/doom-code/`）为纯净插件包，不含内部设计文档与脚本，可直接复制或通过仓库同步脚本安装与升级。
+
+### 通用推荐：仓库同步脚本（一键安装 / 升级 / 卸载）
+
+在 `doom_code` 仓库根目录执行（同步前自动校验版本号一致性，路由规则按注释锚点无损更新）：
+
+```powershell
+# Windows (PowerShell)
+.\scripts\sync.ps1 -Target all -DryRun              # 先预演
+.\scripts\sync.ps1 -Target antigravity,claude       # 安装或升级指定宿主
+.\scripts\sync.ps1 -Target claude -Uninstall        # 卸载（保留你原有 CLAUDE.md 内容）
+```
+```bash
+# macOS / Linux
+./scripts/sync.sh --target all --dry-run
+./scripts/sync.sh --target antigravity,claude
+./scripts/sync.sh --target claude --uninstall
+```
+
+### 通用开放 Skill CLI（四端仅安装 / 升级 Skill）
+
+```bash
+npx skills add zkwing/doom_code -g
+npx skills update
+```
 
 ### 1. Antigravity
 
-- **全局安装（推荐，所有项目通用）**：将本目录复制到 `~/.gemini/config/plugins/doom-code`
+- **全局安装 / 更新（推荐，所有项目通用）**：将本目录复制到 `~/.gemini/config/plugins/doom-code`（或运行 `sync.ps1 -Target antigravity`）
   ```powershell
   # Windows (PowerShell) - 推荐使用复制安装（Windows NTFS Junction 目录联接不会被 Antigravity 插件扫描器识别）
   New-Item -ItemType Directory -Force "$HOME\.gemini\config\plugins"
@@ -31,18 +55,24 @@
 
 ### 2. Claude Code
 
-- 将本目录作为 Claude Code 插件安装（内置 `.claude-plugin/plugin.json` 与 `skills/doom-code/`）；
-- 建议将 `rules/AGENTS.md` 中的精简路由规则引入你的 `CLAUDE.md`（或项目根目录 `CLAUDE.md`），确保每次改代码任务自动触发 `doom-code`。
+- **原生插件市场安装与升级**（依赖仓库根 `.claude-plugin/marketplace.json`）：
+  ```text
+  /plugin marketplace add zkwing/doom_code
+  /plugin install doom-code@doom-code
+  # 后续升级
+  /plugin marketplace update doom-code
+  ```
+- **本机全局 Skill + 路由安装**：运行 `.\scripts\sync.ps1 -Target claude`（或手动复制 `skills/doom-code/` 至 `~/.claude/skills/doom-code/`，并将 `rules/AGENTS.md` 引入 `~/.claude/CLAUDE.md`）。
 
 ### 3. Cursor
 
-- 将 `skills/doom-code/` 复制或软链到目标项目的 `.agents/skills/doom-code/`（或 `.cursor/skills/doom-code/`）；
-- 将 `rules/AGENTS.md` 内容合入项目根目录的 `AGENTS.md`（或转换为 `.cursor/rules/` 规则文件）。
+- 运行 `.\scripts\sync.ps1 -Target cursor`（或 `npx skills add zkwing/doom_code -a cursor -g`）；
+- 若手动安装，将 `skills/doom-code/` 复制到 `~/.cursor/skills/doom-code/` 或项目 `.agents/skills/doom-code/`，并将 `rules/AGENTS.md` 合入 `AGENTS.md`（或映射为 `.cursor/rules/`）。
 
 ### 4. Codex
 
-- 将 `skills/doom-code/` 复制或软链到目标项目的 `.agents/skills/doom-code/`（或全局 skills 目录）；
-- 将 `rules/AGENTS.md` 内容合入项目或全局 `AGENTS.md`。
+- 运行 `.\scripts\sync.ps1 -Target codex`（或 `npx skills add zkwing/doom_code -a codex -g`）；
+- 若手动安装，将 `skills/doom-code/` 复制到 `~/.codex/skills/doom-code/` 或项目 `.agents/skills/doom-code/`，并将 `rules/AGENTS.md` 合入全局或项目 `AGENTS.md`。
 
 ---
 

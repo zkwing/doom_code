@@ -31,10 +31,15 @@
 
 ```text
 doom_code/                                  # Git 仓库根目录
+├── .claude-plugin/
+│   └── marketplace.json                    # Claude Code 原生插件市场索引
+├── scripts/
+│   ├── sync.ps1                            # Windows 跨宿主幂等安装 / 升级 / 卸载脚本
+│   └── sync.sh                             # macOS / Linux 跨宿主幂等安装 / 升级 / 卸载脚本
 ├── README.md                               # 仓库总说明
 ├── doc/                                    # 内部设计文档（doc-v0.0.x，不随插件分发）
 └── plugins/
-    └── doom-code/                          # 纯净的多端插件包（不含 doc/）
+    └── doom-code/                          # 纯净的多端插件包（不含 doc/ 与 scripts/）
         ├── plugin.json                     # Antigravity 插件清单（version: "0.0.1"）
         ├── .claude-plugin/
         │   └── plugin.json                 # Claude Code 插件清单
@@ -95,9 +100,10 @@ doom_code/                                  # Git 仓库根目录
 
 ## 四、版本管理与后续扩展预留
 
-- **双轨版本号**：
+- **双轨版本号与跨端升级保障**：
   - `doc/` 设计文档以 `doc-v0.0.x` 记录每次修订；
-  - 正式插件版本（`plugin.json`）保持 `v0.0.1`，仅在正式发布插件迭代时递增。
+  - 正式插件版本保持 `v0.0.1`，每次发版须同步保持 `plugins/doom-code/plugin.json`、`plugins/doom-code/.claude-plugin/plugin.json` 与仓库根 `.claude-plugin/marketplace.json` 三处版本号一致（`sync.ps1` / `sync.sh` 运行前自动校验）；
+  - 跨宿主升级支持三条通道：Claude Code 原生 `/plugin marketplace update`、`npx skills update`、以及 `scripts/sync.ps1` / `sync.sh`（路由规则通过 `<!-- doom-code:start vX.Y.Z --> ... <!-- doom-code:end -->` 锚点无损原地替换，卸载零残留）。
 - **后续版本待办（`v0.1.0+`，`v0.0.1` 暂不纳入）**：
   - [ ] **跨 Harness 可视化状态机进度小插件（重点）**：
     - 目标效果：参考 `ponytail v5.3` Band 形态，提供常驻状态条（当前父/子状态、Step 与 retry 计数）及只读快捷按钮（`Details` 详情 / `Board` 本地看板），不开放手动跳改状态；
